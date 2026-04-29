@@ -1,0 +1,149 @@
+// use my_test_db
+//
+// db.users.insertOne({name:'Max', age:15}) // створити одного користувача
+//
+// db.users.find() // відобразити таблицю користувачів
+//
+// // створити кілька користувачів
+// db.users.insertMany([
+//     {name:'Masha', age:20},
+//     {name:'Dasha', age:30},
+//     {name:'Kokos', age:4},
+// ])
+//
+// db.users.drop()
+
+db.users.find()
+db.users.find({gender:'female'})
+db.users.find({gender:'female', rating:2})
+db.users.find({_id:ObjectId('69f229dfa2a43a3478081504')})
+
+// пошук користувачів жіночої статі з рейтингом 2, вказати поля імені та віку (1=true, 0=false), не вказувати id
+db.users.find(
+    {gender:'female', rating:2},
+    {name:1, age:true, _id:0}
+)
+
+// пошук всіх користувачів або з рейтингом 2, або з рейтингом 5, або з віком 12
+db.users.find({
+    $or:[
+        {rating:2},
+        {rating:5},
+        {age:12}
+    ]
+})
+
+// пошук всіх жінок з рейтингом 2
+db.users.find({
+    $and:[
+        {gender:'female'},
+        {rating:2},
+    ]
+})
+
+// пошук всіх користувачів з віком 25,12,5,88 або 26
+db.users.find({age:{$in:[25,12,5,88,26]}})
+
+// пошук всіх користувачів, у яких вік не 25,12,5,88 або 26
+db.users.find({
+    age:{
+        $not:{
+            $in:[25,12,5,88,26]
+        }
+    }
+})
+
+// пошук всіх користувачів з рейтингом вище 2
+db.users.find({rating:{$gt:2}})
+
+// пошук всіх користувачів з рейтингом вище або рівним 2
+db.users.find({rating:{$gte:2}})
+
+// пошук всіх користувачів з рейтингом нижче 4
+db.users.find({rating:{$lt:4}})
+
+// пошук всіх користувачів з рейтингом нижче або рівним 4
+db.users.find({rating:{$lte:4}})
+
+// пошук всіх користувачів, у кого рейтинг не 4
+db.users.find({rating:{$ne:4}})
+
+// пошук всіх користувачів, у кого рейтинг дорівнює 4
+db.users.find({rating:{$eq:4}})
+
+// пошук всіх користувачів, у кого ім'я починається на а
+db.users.find({name:/^a/i}) // i - ігнорує регістр
+
+// пошук всіх користувачів, у кого ім'я закінчується на а
+db.users.find({name:/a$/i})
+
+// пошук всіх користувачів, у кого в імені є хоч одна літера l
+db.users.find({name:/.*l.*/i})
+
+// пошук всіх користувачів, у кого в імені третя літера t
+db.users.find({name:/.{2}t/i})
+
+// пошук всіх користувачів, у кого в ім'я починається на k і закінчується на a, будь-яка довжина
+db.users.find({name:/^k.*a$/i})
+
+// сортування за рейтингом від меншого до більшого
+db.users.find().sort({rating:1})
+
+// сортування за рейтингом від більшого до меншого
+db.users.find().sort({rating:-1})
+
+db.users.find().sort({rating:-1, age:-1})
+
+db.users.find().sort({rating:1}).limit(2).skip(1)
+
+// змінює поле gender у користувача зі вказаним id
+db.users.updateOne(
+    {_id:ObjectId('69f229dfa2a43a3478081500')}, // пошуковий об'єкт
+    {$set:{gender:'animal'}}
+)
+
+// змінює поле gender у всіх користувачів зі вказаним значенням поля gender
+db.users.updateMany(
+    {gender:'male'},
+    {$set:{gender:'animal'}}
+)
+
+// додає поле status
+db.users.updateOne(
+    {_id:ObjectId('69f229dfa2a43a3478081500')},
+    {$set:{status:true}}
+)
+
+// видаляє поле status
+db.users.updateOne(
+    {_id:ObjectId('69f229dfa2a43a3478081500')},
+    {$unset:{status:1}}
+)
+
+// шукає користувачів, в кого не існує вказане поле
+db.users.find({parents:{$exists:0}}) // шукає наявність поля
+db.users.find({parents:null}) // якщо поле буде, але null, все одно знайде
+
+// шукає користувачів, в кого кількість елементів масиву вказаного поля 1
+db.users.find({parents:{$size:1}})
+
+// шукає користувачів, які вивчають java (прохід по масиву)
+db.users.find({studying:'java'})
+
+// додати до масиву
+db.users.updateOne(
+    {_id:ObjectId('69f229dfa2a43a3478081504')},
+    {$push:{studying:'pyton'}}
+)
+
+// видалити з масиву
+db.users.updateOne(
+    {_id:ObjectId('69f229dfa2a43a34780814ff')},
+    {$pull:{parents:'Nina'}}
+)
+
+// шукати користувачів, у кого в масиві studying другий елемент java
+db.users.find({'studying.1':'java'})
+
+// видалити користувача за id
+db.users.deleteOne({_id:ObjectId('69f229dfa2a43a3478081500')})
