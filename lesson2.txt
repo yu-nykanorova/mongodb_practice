@@ -1,0 +1,140 @@
+db.teacher.find()
+db.students.find()
+
+// У aggregate() міститься масив об'єктів, де кожен попередній об'єкт передає свій результат у наступний
+
+db.teacher.aggregate([
+    {
+        $group:{
+            _id:'$lesson',
+            lessonsCount: {$sum:1}, // 1 - множник
+            min:{$min:'$payment'},
+            max:{$max:'$payment'},
+            sumMoney:{$sum:'$payment'},
+            avg:{$avg:'$payment'}
+        }
+    }
+])
+
+// згруповано за полем lesson, пораховано, скільки вчителів викладають цей предмет, відсортовано за зростанням цієї кількості, додано поле з назвою lesson і значенням, яке зберігається у lesson, виведено вказані поля, окрім _id
+db.teacher.aggregate([
+    {
+        $group:{
+            _id:'$lesson',
+            lessonsCount: {$sum:1}, // 1 - множник
+        }
+    },
+    {
+        $sort:{
+            lessonsCount:1 // якщо -1, за спаданням
+        }
+    },
+    {
+        $addFields:{
+            lesson:'$_id'
+        }
+    },
+    {
+        $project:{
+            _id:0
+        }
+    }
+])
+
+// об'єднання таблиць - перелік вчителів, де у кожного записано у поле-масив 'myStudents' масив студентів з таблиці students за відповідністю значень, вказаних у вчителя в полі 'class_curator' і у студента - 'class'
+db.teacher.aggregate([
+    {
+        $lookup:{
+            from:'students',
+            localField:'class_curator',
+            foreignField:'class',
+            as:'myStudents'
+        }
+    }
+])
+
+// до попереднього прикладу додано сортування за значенням класу за зростанням, виведення двох вчителів за пропуском двох перших
+db.teacher.aggregate([
+    {
+        $lookup:{
+            from:'students',
+            localField:'class_curator',
+            foreignField:'class',
+            as:'myStudents'
+        }
+    },
+    {
+        $sort:{class_curator:1}
+    },
+    {
+        $skip:2
+    },
+    {
+        $limit:2
+    }
+])
+
+// виводить вчителів (за вказаним вище принципом), у яких серед студентів є Ivan
+db.teacher.aggregate([
+    {
+        $lookup:{
+            from:'students',
+            localField:'class_curator',
+            foreignField:'class',
+            as:'myStudents'
+        }
+    },
+    {
+        $match:{
+            'myStudents.name':'Ivan'
+        }
+    }
+])
+
+// виводить вчителів (за вказаним вище принципом), у яких є студент, у якого професія хоча б одного з батьків 'doctor'
+db.teacher.aggregate([
+    {
+        $lookup:{
+            from:'students',
+            localField:'class_curator',
+            foreignField:'class',
+            as:'myStudents'
+        }
+    },
+    {
+        $match:{
+            'myStudents.parents.profession':'doctor'
+        }
+    }
+])
+
+// серед таблиці teacher знаходяться вчителі, які є кураторами класу більше за 5-й і далі виводяться за принципом, прописаним далі у $lookup; unwind розкладає масив студентів кожного вчителя - виводиться кожен студент окремим об'єктом поля myStudents у вчителя (скільки студентів, стільки разів дублюється виведення вчителя з одним окремим студентом)
+db.teacher.aggregate([
+    {
+        $match:{
+            class_curator:{$gt:5}
+        }
+    },
+    {
+        $lookup:{
+            from:'students',
+            localField:'class_curator',
+            foreignField:'class',
+            as:'myStudents'
+        }
+    },
+    {
+        $unwind:'$myStudents'
+    },
+    {
+        $unwind:'$myStudents.parents'
+    },
+    {
+        $match:{
+            'myStudents.parents.profession':'doctor'
+        }
+    },
+    {
+        $count:'DoctorsCount'
+    }
+])

@@ -1,0 +1,67 @@
+db.students.find()
+
+// робота з масивами
+
+// шукати студента, який вивчає вказані предмети
+db.students.find({lessons:{$all:['english', 'mathematics']}})
+
+// шукати студента, в якого під індексом 1 в масиві предметів стоїть 'mathematics'
+db.students.find({'lessons.1':'mathematics'})
+
+// шукати ім'я одного першого студента, в якого під індексом 1 в масиві предметів стоїть 'mathematics'
+db.students.findOne({'lessons.1':'mathematics'}).name
+
+db.students.find({}, {lessons:{$slice:2}})
+
+db.students.find({lessons:{$size:2}})
+
+db.students.find({_id:ObjectId('69f36d842529d91af129e85f')})
+
+// поставить значення null на місце вказаного елементу масиву
+db.students.updateOne(
+    {_id:ObjectId('69f36d842529d91af129e85f')},
+    {$unset:{'lessons.1':1}}
+)
+
+// додає вказане значення лише тоді, коли такого ще немає в масиві, на відміну від $push
+db.students.updateOne(
+    {_id:ObjectId('69f36d842529d91af129e85f')},
+    {$addToSet:{lessons:'geology'}}
+)
+
+db.students.updateOne(
+    {_id:ObjectId('69f36d842529d91af129e85f')},
+    {$pull:{lessons:null}}
+)
+
+// заміна кожного елементу масиву на вказане значення
+db.students.updateOne(
+    {_id:ObjectId('69f36d842529d91af129e85f')},
+    {$set:{'lessons.$[]':'js'}}
+)
+
+// звертається до всіх елементів масиву, які мають значення null та замінює на 'html'
+db.students.updateOne(
+    {_id:ObjectId('69f36d842529d91af129e85f')},
+    {$set:{'lessons.$[item]':'html'}},
+    {arrayFilters:[{item:null}]}
+)
+
+// знайти студентів, в яких масиви lessons менше 4-х значень
+db.students.aggregate([
+    {
+        $addFields: {
+            lessonsCount:{$size:'$lessons'}
+        }
+    },
+    {
+        $match:{
+            lessonsCount:{$lt:4}
+        }
+    },
+    {
+        $project:{
+            lessonsCount:0
+        }
+    }
+])
